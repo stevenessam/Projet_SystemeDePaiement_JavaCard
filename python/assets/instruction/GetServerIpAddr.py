@@ -1,0 +1,56 @@
+from assets.Card import Card
+from assets.Response import Response
+from colorama import Fore, Style
+from typing import Tuple
+
+class GetServerIpAddr:
+    
+    CODE: int = 0x08
+    NEED_LOGGED: bool = True
+    
+    card: Card = None
+    
+    def init(self, card: Card) -> None:
+        self.card = card
+    
+    def run(self, show=False) -> bool:
+        
+        if self.card.logged:
+        
+            response: Response = self.card.send_instruction(self.CODE)
+            success: bool = response.success
+            
+            if success:
+                ipAddress = response.readIPv4()
+                
+                if show:
+                    print(ipAddress)
+                
+                return ipAddress
+            return success
+        
+        else:
+            print(Fore.YELLOW + "Vous devez être connecté pour pouvoir signer une donnée.")
+            print(Style.RESET_ALL)
+            return False
+        
+    def execute(self):
+        if not self.card.logged:
+            return "ERROR", Fore.YELLOW + "Vous devez être connecté pour pouvoir signer une donnée."
+        
+        response: Response = self.card.send_instruction(self.CODE)
+        success: bool = response.success
+            
+        if success:
+            ipAddress = response.readIPv4()
+
+            return "SUCCESS", ipAddress
+        
+        return "ERROR", response.message
+        
+    def _deserialize_pair(self, data: bytes) -> Tuple[int, int]:
+        len_1 = int.from_bytes(data[:2], "big")
+        num_1 = int.from_bytes(data[2:2 + len_1], "big")
+        len_2 = int.from_bytes(data[2 + len_1:2 + len_1 + 2], "big")
+        num_2 = int.from_bytes(data[2 + len_1 + 2:2 + len_1 + 2 + len_2], "big")
+        return num_1, num_2
